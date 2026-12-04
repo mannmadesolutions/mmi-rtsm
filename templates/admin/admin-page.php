@@ -32,7 +32,23 @@ $show_emergency_notice = $current_load >= 10.0;
     <div class="mmi-header">
         <h1><span class="dashicons dashicons-performance"></span> Real-Time Server Monitor</h1>
         <div class="mmi-header-actions">
-            <?php echo RTSM_Tier_Branding::render_badge( $license_tier ); ?>
+            <?php
+            // During the automatic trial is_licensed() is true, but a green
+            // "MMI Suite" badge read as "paid for": a customer holding a key
+            // never entered it (2026-12-04). Show the countdown and where the
+            // key goes instead.
+            $trial_badge = ( class_exists( 'MMI_License_UI' ) && function_exists( 'mmi_is_trial_active' ) && mmi_is_trial_active( 'mmi-rtsm' ) )
+                ? MMI_License_UI::render_header_badge( 'mmi-rtsm' )
+                : '';
+            ?>
+            <?php if ( $trial_badge ) : ?>
+                <?php echo $trial_badge; // phpcs:ignore -- escaped inside MMI_License_UI::render_header_badge() ?>
+                <a href="<?php echo esc_url( admin_url( 'admin.php?page=mmi-rtsm&tab=settings#mmi-license-mmi-rtsm' ) ); ?>" class="button button-primary">
+                    <span class="dashicons dashicons-unlock"></span> <?php esc_html_e( 'Enter license key', 'mmi-rtsm' ); ?>
+                </a>
+            <?php else : ?>
+                <?php echo RTSM_Tier_Branding::render_badge( $license_tier ); ?>
+            <?php endif; ?>
             <?php if ( ! $is_licensed ) : ?>
                 <a href="<?php echo esc_url( $license_manager->get_upgrade_url() ); ?>" class="button button-primary" target="_blank">
                     <span class="dashicons dashicons-unlock"></span> Get MMI Suite
