@@ -1,6 +1,7 @@
 {
   "checks": [
     "lint",
-    "page"
+    "page",
+    "ajax-timing"
   ]
 }
