@@ -357,9 +357,9 @@ class RTSM_Traffic_Logger {
     /**
      * Check if emergency load has been sustained long enough to warrant EMERGENCY activation.
      *
-     * Uses transients (instead of instance variables) so the counter persists across
-     * PHP-FPM worker processes — previously the instance-based counter reset on every
-     * request, making the grace period completely ineffective in real traffic.
+     * Uses transients, not instance variables, so the counter persists across
+     * PHP-FPM worker processes; an instance counter would reset on every
+     * request and the grace period would never pass.
      *
      * EMERGENCY threshold fires after 2 checks within a 60-second window.
      */
@@ -398,22 +398,21 @@ class RTSM_Traffic_Logger {
     /**
      * Check if this should activate emergency mode on critical load.
      *
-     * Uses transients (instead of instance variables) so the counter persists across
-     * PHP-FPM worker processes — previously the instance-based counter reset on every
-     * request, making the grace period completely ineffective in real traffic.
+     * Uses transients, not instance variables, so the counter persists across
+     * PHP-FPM worker processes; an instance counter would reset on every
+     * request and the grace period would never pass.
      *
      * CRITICAL threshold fires after $this->minimum_activations_needed checks spanning
      * at least $this->grace_period_seconds (default: 3 checks over 120 s).
      *
-     * CHANGED: The counter no longer resets when load briefly dips below critical.
-     * Fluctuating load (5.2 → 4.8 → 5.1) is a classic attack signature; resetting
-     * on every dip meant three qualifying checks never accumulated.
-     * Instead, the counter naturally expires (10-min transient TTL) if load stays low.
+     * The counter doesn't reset when load briefly dips below critical.
+     * Fluctuating load (5.2 → 4.8 → 5.1) is a classic attack signature, and
+     * resetting on every dip would keep three qualifying checks from accumulating.
+     * Instead, the counter expires (10-min transient TTL) if load stays low.
      */
     private function should_activate_on_critical_load($load, $is_bot = false) {
-        // Bot traffic + critical load is exactly the scenario escalation is for.
-        // Previously this suppressed escalation when is_bot=true — that is backwards.
-        // Now we ACCELERATE: bots get a shorter grace period (2 checks / 30 s).
+        // Bot traffic + critical load is exactly the scenario escalation is for,
+        // so bots get a shorter grace period (2 checks / 30 s), not a longer one.
         $min_checks  = $is_bot ? 2 : $this->minimum_activations_needed;
         $min_elapsed = $is_bot ? 30 : $this->grace_period_seconds;
         $bot_label   = $is_bot ? ' [BOT-ACCELERATED]' : '';
@@ -582,7 +581,7 @@ class RTSM_Traffic_Logger {
 
         // Refresh the attribution cache here — it is safe to run ps aux inside
         // WP-Cron (background context) without risk of blocking a web request.
-        // Force a fresh sample by clearing the old cache first so check_and_log()
+        // Force a fresh sample by clearing the cached one first so check_and_log()
         // below always gets current data from the transient.
         delete_transient('rtsm_process_cache');
         $this->get_load_attribution();
@@ -1345,10 +1344,10 @@ class RTSM_Traffic_Logger {
         // Get top processes for logging
         $processes = $this->collector->get_processes('high-cpu', 10);
 
-        // Previously appended a free-form block to wp-content/uploads/
-        // server-traffic-analysis.log — a public, guessable URL holding
-        // visitor IPs and user agents. Now a structured line in the same
-        // (non-public, retention-managed) traffic log as everything else.
+        // A structured line in the same non-public, retention-managed traffic
+        // log as everything else. Never a file under wp-content/uploads/: that
+        // is a public, guessable URL, and these lines hold visitor IPs and
+        // user agents.
         $this->write_log([
             'timestamp'     => current_time('Y-m-d H:i:s'),
             'load'          => round((float) $load, 2),

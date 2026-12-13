@@ -1,6 +1,7 @@
 /**
- * RTSM Refactored Inline Code
- * Handles all previously inline JavaScript event handlers
+ * RTSM admin page event handlers.
+ * Binds the page's buttons and controls by selector, so the templates carry
+ * no inline JavaScript.
  *
  * @package MMI_RTSM
  */

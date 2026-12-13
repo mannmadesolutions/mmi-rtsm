@@ -100,7 +100,7 @@ if ( class_exists( 'MMI_License_UI' ) ) {
 ?>
 
 <?php /* One form for both settings sections: the save handler reads every
-         field, so a second form without the display checkboxes used to
+         field, so a second form without the display checkboxes would
          switch the admin bar stats and dashboard widget off. */ ?>
 <form method="post" action="">
     <?php wp_nonce_field('rtsm_settings'); ?>

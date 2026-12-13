@@ -27,6 +27,7 @@ class RTSM_License_Manager {
     /** @var int Grace period days after license expiry before disabling features */
     const GRACE_PERIOD_DAYS = 7;
 
+    /** The shared instance, created on first use. */
     public static function get_instance() {
         if (null === self::$instance) {
             self::$instance = new self();
@@ -34,6 +35,7 @@ class RTSM_License_Manager {
         return self::$instance;
     }
 
+    /** Hooks the activate/deactivate AJAX actions and schedules the daily license check. */
     private function __construct() {
         add_action('wp_ajax_rtsm_activate_license', [$this, 'ajax_activate_license']);
         add_action('wp_ajax_rtsm_deactivate_license', [$this, 'ajax_deactivate_license']);
@@ -49,8 +51,8 @@ class RTSM_License_Manager {
     private $cached_licensed = null;
 
     /**
-     * Primary license check: returns true when an active MMI Suite (or valid
-     * legacy per-plugin) license is found, false otherwise.
+     * Primary license check: returns true when an active MMI Suite license
+     * (or a valid per-plugin RTSM license) is found, false otherwise.
      *
      * @return bool
      */
@@ -87,7 +89,7 @@ class RTSM_License_Manager {
      *   1. mmi_is_licensed() — authoritative suite check (shared library).
      *   2. Suite option direct check (load-order fallback).
      *   3. Per-plugin suite-format option (direct RTSM license).
-     *   4. Legacy local boolean option.
+     *   4. The local rtsm_license_status option.
      *
      * @return bool
      */
@@ -126,7 +128,7 @@ class RTSM_License_Manager {
             return true;
         }
 
-        // Priority 4: Legacy local boolean option.
+        // Priority 4: The local rtsm_license_status option.
         $status = MMI_Settings::get( $this->license_status_option, 'free' );
         return $status === 'active';
     }
@@ -134,9 +136,9 @@ class RTSM_License_Manager {
     /**
      * Check if the current license grants access to a feature.
      * RTSM uses a binary model — all features are unlocked with any valid license.
-     * This method is kept for backward compatibility; $required_tier is ignored.
+     * Callers that pass a tier get the same answer; $required_tier is ignored.
      *
-     * @param string $required_tier Ignored — kept for backward compatibility.
+     * @param string $required_tier Ignored: every tier unlocks everything.
      * @return bool
      */
     public function has_tier_access( string $required_tier ): bool {
@@ -154,7 +156,7 @@ class RTSM_License_Manager {
 
     /**
      * Get license key.
-     * Resolution order: per-plugin suite option → legacy local option → suite key.
+     * Resolution order: per-plugin suite option → local rtsm_license_key option → suite key.
      */
     public function get_license_key() {
         // 1. Per-plugin suite-format option (direct RTSM license).
@@ -162,7 +164,7 @@ class RTSM_License_Manager {
         if ($hub_data && isset($hub_data['key'])) {
             return $hub_data['key'];
         }
-        // 2. Legacy local option.
+        // 2. Local rtsm_license_key option.
         $legacy_key = MMI_Settings::get($this->license_key_option, '');
         if ($legacy_key) {
             return $legacy_key;
@@ -177,14 +179,11 @@ class RTSM_License_Manager {
 
     /**
      * Validate license key format. Accepts any MMI suite-format key
-     * (MMI-XXXX-####-####-####) — not just one whose 4-char code happens to
-     * be RTSM's own, since RTSM's binary model means a real MMI Suite
-     * bundle key (a different code, e.g. from generate_extension_id()'s
-     * fallback algorithm for 'mmi-suite') is exactly as valid here as
-     * RTSM's own per-plugin key. The old RTSM-only regex would have
-     * rejected the single most common real-world case: a customer entering
-     * their Suite key here instead of a plugin-specific one. Legacy format
-     * (RTSM-XXXX-XXXX-XXXX-XXXX) is also still accepted for old keys.
+     * (MMI-XXXX-####-####-####), not just one whose 4-char code is RTSM's
+     * own: under RTSM's binary model an MMI Suite bundle key (a different
+     * code) is exactly as valid here as RTSM's per-plugin key, and a
+     * customer entering their Suite key here is the most common case.
+     * RTSM-XXXX-XXXX-XXXX-XXXX keys are accepted too.
      */
     private function validate_license_format($key) {
         $hub_pattern = '/^MMI-[A-Z0-9]{4}-\d{4}-\d{4}-\d{4}$/i';
@@ -197,8 +196,8 @@ class RTSM_License_Manager {
      * (MMI_License_API — routes locally on the license server itself, or
      * over REST to mannmade.us from any customer site, including its own
      * network-failure/grace-period handling). On success, mirrors the
-     * result into RTSM's own suite-format option so is_licensed() and
-     * get_license_key() keep working exactly as before.
+     * result into RTSM's own suite-format option, where is_licensed() and
+     * get_license_key() read it.
      *
      * @param string $key License key
      * @return array{success: bool, message: string}
@@ -243,7 +242,7 @@ class RTSM_License_Manager {
             'trial_ends_at' => $license->trial_ends_at ?? null,
         ]);
 
-        // Also update legacy options for backward compatibility
+        // Also write the local options that resolve_is_licensed() and get_license_key() fall back to.
         MMI_Settings::set($this->license_key_option, $key);
         MMI_Settings::set($this->license_status_option, 'active');
         MMI_Settings::set($this->license_activated_option, current_time('mysql'));
@@ -380,8 +379,7 @@ class RTSM_License_Manager {
 
     /**
      * Get upgrade URL — points to the MMI Suite product page.
-     * RTSM is bundled with all MMI Suite tiers; standalone per-plugin purchase
-     * is available as a legacy option.
+     * RTSM is included in every MMI Suite tier.
      */
     public function get_upgrade_url() {
         return 'https://mannmade.us/mmi-suite/';

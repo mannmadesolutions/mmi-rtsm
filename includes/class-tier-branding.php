@@ -4,8 +4,8 @@
  *
  * RTSM uses a simple licensed / unlicensed model.
  * A valid MMI Suite license unlocks all features.
- * Legacy tier slug arguments ('premium', 'pro', 'server') are silently mapped
- * to 'licensed' for backward compatibility.
+ * Tier slug arguments ('premium', 'pro', 'server') still passed by some
+ * callers map to 'licensed'.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -36,7 +36,7 @@ class RTSM_Tier_Branding {
 
     /**
      * Normalise a state/tier slug to 'licensed' or 'free'.
-     * Maps legacy slugs ('premium', 'pro', 'server') to 'licensed'.
+     * Maps the tier slugs 'premium', 'pro' and 'server' to 'licensed'.
      *
      * @param string $state
      * @return string 'licensed' | 'free'
@@ -73,7 +73,7 @@ class RTSM_Tier_Branding {
     /**
      * Render a license-state badge.
      *
-     * @param string $state 'licensed', 'free', or any legacy tier slug.
+     * @param string $state 'licensed', 'free', or a tier slug ('premium', 'pro', 'server').
      * @return string HTML
      */
     public static function render_badge( string $state ): string {

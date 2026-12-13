@@ -15,6 +15,7 @@ class RTSM_Platform_Detector {
     private $platform = null;
     private $capabilities = [];
     
+    /** The shared instance, created (and detection run) on first use. */
     public static function get_instance() {
         if (null === self::$instance) {
             self::$instance = new self();
@@ -22,11 +23,13 @@ class RTSM_Platform_Detector {
         return self::$instance;
     }
     
+    /** Detects the hosting platform and the system functions available. */
     private function __construct() {
         $this->detect_platform();
         $this->detect_capabilities();
     }
     
+    /** Sets the platform slug from host-specific constants, env vars and paths; 'generic' when none match. */
     private function detect_platform() {
         // Check for common hosting platforms
         if (defined('IS_WPE') && IS_WPE) {
@@ -58,6 +61,7 @@ class RTSM_Platform_Detector {
         }
     }
     
+    /** Records which ways of reading system stats this PHP allows (shell, /proc, sys_getloadavg …). */
     private function detect_capabilities() {
         // Check if shell_exec is available
         $this->capabilities['shell_exec'] = $this->is_function_available('shell_exec');
@@ -81,6 +85,7 @@ class RTSM_Platform_Detector {
         $this->capabilities['windows'] = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
     }
     
+    /** Whether $function exists and isn't listed in disable_functions. */
     private function is_function_available($function) {
         if (!function_exists($function)) {
             return false;
@@ -92,10 +97,12 @@ class RTSM_Platform_Detector {
         return !in_array($function, $disabled);
     }
     
+    /** Whether a capability key from detect_capabilities() is available. */
     public function has_capability($capability) {
         return isset($this->capabilities[$capability]) && $this->capabilities[$capability];
     }
     
+    /** Platform, PHP, OS, uptime and capability facts for the Dashboard and Settings tabs. */
     public function get_platform_info() {
         // Compute server uptime from /proc/uptime (Linux only)
         $uptime = '';
@@ -125,6 +132,7 @@ class RTSM_Platform_Detector {
         ];
     }
     
+    /** The platform's display name. */
     private function get_platform_name() {
         $names = [
             'wpengine' => 'WP Engine',

@@ -3,10 +3,8 @@
  *
  * Asks rtsm_get_diagnostics (RTSM_Server_Monitor::ajax_get_diagnostics) to
  * analyse RTSM's own server-traffic-analysis.log for the chosen time range,
- * then renders the verdict, URL table and traffic-source chart.
- *
- * Trimmed 2.9.0 from the old legacy-cloudflare-diagnostics.js, whose
- * dashboard/traffic/log calls went to the retired mmi-cloudflare-integration.
+ * then renders the verdict, URL table and traffic-source chart. Everything
+ * it reads comes from RTSM itself; it makes no Cloudflare calls.
  *
  * @package MMI_RTSM
  */

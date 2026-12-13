@@ -73,13 +73,13 @@ foreach ( $option_keys as $key ) {
 global $wpdb;
 
 // Visitor activity (RTSM_Visitor_Profiles): addresses and request counts, 24 h.
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table name built from $wpdb->prefix, no input; uninstall drops RTSM's own table
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}rtsm_visitor_activity" );
 delete_transient( 'rtsm_visitor_refresh_lock' );
 $table_name = $wpdb->prefix . 'mmi_settings';
 
 // Only attempt if the table exists (it may already have been removed).
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off existence check during uninstall; nothing to cache
 $table_exists = $wpdb->get_var(
     $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name )
 );
@@ -99,7 +99,7 @@ if ( $table_exists ) {
     ];
 
     foreach ( $rtsm_setting_keys as $key ) {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall removes RTSM's rows from the shared settings table; nothing to cache
         $wpdb->delete( $table_name, [ 'setting_key' => $key ], [ '%s' ] );
     }
 }

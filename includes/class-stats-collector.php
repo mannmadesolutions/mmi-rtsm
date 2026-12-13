@@ -44,7 +44,7 @@ class RTSM_Stats_Collector {
 
     /**
      * Get load average using the best available method
-     * NOW DELEGATES TO MMI_Unified_Metrics for single source of truth
+     * Prefers MMI_Unified_Metrics, the suite's single source of truth, when loaded.
      */
     public function get_load_average() {
         $cached = get_transient( 'rtsm_stat_load' );
@@ -52,7 +52,7 @@ class RTSM_Stats_Collector {
             return $cached;
         }
 
-        // Use unified metrics if available (Phase 1 implementation)
+        // Use unified metrics if available
         if (class_exists('MMI_Unified_Metrics')) {
             try {
                 $metrics = MMI_Unified_Metrics::instance()->get_metrics();
@@ -62,11 +62,11 @@ class RTSM_Stats_Collector {
                 }
             } catch (Exception $e) {
                 MMI_Logger::warn( 'MMI_Unified_Metrics failed, using fallback', [ 'error' => $e->getMessage() ], 'general', 'RTSM_Stats_Collector' );
-                // Fall through to legacy methods
+                // Fall through to the direct readings below
             }
         }
         
-        // Legacy fallback for backwards compatibility
+        // Direct readings, used when MMI_Unified_Metrics is missing or fails
         // Method 1: sys_getloadavg (most reliable)
         if ($this->detector->has_capability('sys_getloadavg')) {
             $load = sys_getloadavg();
@@ -118,7 +118,7 @@ class RTSM_Stats_Collector {
     
     /**
      * Get CPU usage percentage
-     * NOW DELEGATES TO MMI_Unified_Metrics for single source of truth
+     * Prefers MMI_Unified_Metrics, the suite's single source of truth, when loaded.
      */
     public function get_cpu_usage() {
         $cached = get_transient( 'rtsm_stat_cpu' );
@@ -126,7 +126,7 @@ class RTSM_Stats_Collector {
             return $cached;
         }
 
-        // Use unified metrics if available (Phase 1 implementation)
+        // Use unified metrics if available
         if (class_exists('MMI_Unified_Metrics')) {
             try {
                 $metrics = MMI_Unified_Metrics::instance()->get_metrics();
@@ -136,11 +136,11 @@ class RTSM_Stats_Collector {
                 }
             } catch (Exception $e) {
                 MMI_Logger::warn( 'MMI_Unified_Metrics CPU failed, using fallback', [ 'error' => $e->getMessage() ], 'general', 'RTSM_Stats_Collector' );
-                // Fall through to legacy methods
+                // Fall through to the direct readings below
             }
         }
         
-        // Legacy fallback for backwards compatibility
+        // Direct readings, used when MMI_Unified_Metrics is missing or fails
         // Method 1: Read /proc/stat (Linux) – use transient to persist prev_stats across requests
         if ($this->detector->has_capability('proc_files') && is_readable('/proc/stat')) {
             $stats = @file_get_contents('/proc/stat');
@@ -187,7 +187,7 @@ class RTSM_Stats_Collector {
     
     /**
      * Get memory information
-     * NOW DELEGATES TO MMI_Unified_Metrics for single source of truth
+     * Prefers MMI_Unified_Metrics, the suite's single source of truth, when loaded.
      */
     public function get_memory_info() {
         $cached = get_transient( 'rtsm_stat_memory' );
@@ -195,7 +195,7 @@ class RTSM_Stats_Collector {
             return $cached;
         }
 
-        // Use unified metrics if available (Phase 1 implementation)
+        // Use unified metrics if available
         if (class_exists('MMI_Unified_Metrics')) {
             try {
                 $metrics = MMI_Unified_Metrics::instance()->get_metrics();
@@ -211,11 +211,11 @@ class RTSM_Stats_Collector {
                 }
             } catch (Exception $e) {
                 MMI_Logger::warn( 'MMI_Unified_Metrics memory failed, using fallback', [ 'error' => $e->getMessage() ], 'general', 'RTSM_Stats_Collector' );
-                // Fall through to legacy methods
+                // Fall through to the direct readings below
             }
         }
         
-        // Legacy fallback for backwards compatibility
+        // Direct readings, used when MMI_Unified_Metrics is missing or fails
         // Method 1: Read /proc/meminfo (Linux)
         if ($this->detector->has_capability('proc_files') && is_readable('/proc/meminfo')) {
             $meminfo = @file_get_contents('/proc/meminfo');
@@ -304,8 +304,8 @@ class RTSM_Stats_Collector {
                     break;
             }
 
-            // -eo with an explicit etime column avoids a per-process shell_exec
-            // (previously: one extra "ps -p $pid -o etime" call per row, every poll).
+            // -eo with an explicit etime column gets every row's elapsed time in
+            // this one shell_exec, with no extra "ps -p" call per row on each poll.
             $output = @shell_exec("ps -eo user:20,pid,pcpu,pmem,vsz,rss,etime,args --no-headers --sort=-pcpu | head -" . $limit . $grep);
 
             if ($output) {
@@ -423,10 +423,9 @@ class RTSM_Stats_Collector {
     }
     
     /**
-     * Visitors in the last minute (RTSM_Active_Visitors). Keeps its old name
-     * and the 'connections' key in every payload so callers and saved
-     * snapshots keep working; the old open-socket count was always 0 behind
-     * a proxy or CDN.
+     * Visitors in the last minute (RTSM_Active_Visitors). The method name and
+     * the payload's 'connections' key stay as they are because callers and
+     * saved snapshots read them.
      *
      * @return array{count:int, details:array, source:string, note:string, explain:string}
      */

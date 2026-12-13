@@ -109,6 +109,7 @@
         }
     });
     
+    /** Fetch rtsm_get_stats and render the widget, or show why it failed. */
     function updateDashboardWidget() {
         if (!window.MMINonces.get(NONCE_ACTION)) {
             $(SELECTORS.widgetContent).html(`<div class="rtsm-dashboard-error"><p>${MESSAGES.nonceError}</p></div>`);
@@ -143,6 +144,7 @@
             });
     }
     
+    /** Draw the widget from a stats payload: load, CPU, memory, visitors, and top processes on licensed sites. */
     function renderDashboardWidget(data) {
         const load1 = parseFloat(data.load['1min']);
         const cpuValue = data.cpu && data.cpu.percent ? parseFloat(data.cpu.percent) : parseFloat(data.cpu_usage || 0);

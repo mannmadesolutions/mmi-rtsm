@@ -142,6 +142,7 @@
     }
 
     /* ── DOM updater ─────────────────────────────────────────────────── */
+    /** Update the Traffic tab's stat tiles, threshold rows and timestamp from a stats payload; does nothing off that tab. */
     function updateTrafficTab(data) {
         const wrap = $(SELECTORS.trafficWrap);
         if (!wrap.length) { return; } // Not on the traffic tab
@@ -236,6 +237,7 @@
     }
 
     /* ── Polling loop ────────────────────────────────────────────────── */
+    /** Fetch fresh stats and update the tab, only while the Traffic tab is on the page. */
     function poll() {
         if (!ajaxUrl || !window.MMINonces.get(NONCE_ACTION)) {
             console.warn(MESSAGES.missingConfig);

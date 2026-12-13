@@ -2,10 +2,9 @@
 /**
  * Active visitors: how many different addresses reached the site in the last minute.
  *
- * Replaces the old "Connections" count, which listed open sockets on port 80
- * and dropped Cloudflare's addresses. HTTPS traffic arrives on 443, and on a
- * site behind a proxy or CDN every socket belongs to the proxy, so that count
- * was 0 on most real sites. A visitor's own address can only be seen in two
+ * Open sockets aren't counted: HTTPS traffic arrives on 443, and on a site
+ * behind a proxy or CDN every socket belongs to the proxy, so a socket count
+ * reads 0 on most real sites. A visitor's own address can only be seen in two
  * places a plugin can reach on any host:
  *
  *  1. The web server's access log (nginx, Apache, LiteSpeed), when PHP can
@@ -224,6 +223,7 @@ class RTSM_Active_Visitors {
         return $ips;
     }
 
+    /** The address => {t: last seen, b: bot name} map of counted requests, from the object cache or the option. */
     private static function load_tracked() {
         $map = wp_using_ext_object_cache()
             ? wp_cache_get('visitor_requests', self::CACHE_GROUP)
@@ -231,6 +231,7 @@ class RTSM_Active_Visitors {
         return is_array($map) ? $map : [];
     }
 
+    /** Stores the counted-requests map where load_tracked() reads it. */
     private static function save_tracked(array $map) {
         if (wp_using_ext_object_cache()) {
             wp_cache_set('visitor_requests', $map, self::CACHE_GROUP, self::WINDOW * 2);
@@ -603,6 +604,10 @@ class RTSM_Active_Visitors {
         return self::save_state(self::detect());
     }
 
+    /**
+     * Stamps a freshly detected source state, keeps "since" while the source
+     * is unchanged, and saves it (except under WP-CLI). Returns the state.
+     */
     private static function save_state(array $state) {
         $state['checked'] = time();
         // WP-CLI runs without the web server's limits (open_basedir, user), so
@@ -621,6 +626,11 @@ class RTSM_Active_Visitors {
         return $state;
     }
 
+    /**
+     * Picks the visitor source: the access log set by hand, else the first
+     * readable, recent log that records visitors' own addresses (site logs
+     * before server-wide ones), else WordPress requests with the reason why.
+     */
     private static function detect() {
         $self = self::own_addresses();
 
@@ -740,10 +750,12 @@ class RTSM_Active_Visitors {
         return true;
     }
 
+    /** The state for counting WordPress requests, with why no access log is used. */
     private static function request_state($reason, array $self) {
         return ['source' => 'requests', 'paths' => [], 'scope' => 'site', 'reason' => $reason, 'self' => $self];
     }
 
+    /** The access log path set by hand (RTSM_ACCESS_LOG constant, then the setting), or ''. */
     private static function configured_path() {
         if (defined('RTSM_ACCESS_LOG') && is_string(RTSM_ACCESS_LOG)) {
             return trim(RTSM_ACCESS_LOG);
@@ -790,6 +802,11 @@ class RTSM_Active_Visitors {
 
     /* ── Result ─────────────────────────────────────────────────────── */
 
+    /**
+     * Builds the visitors payload: each address judged by its profile and
+     * sorted worst first, up to MAX_DETAILS rows, with the level counts and
+     * the note and explanation for the source in use.
+     */
     private static function result(array $ips, $source, array $state, array $read = []) {
         // Each address is judged on its recent hours, not just this minute.
         $profiles = RTSM_Visitor_Profiles::profiles(array_map('strval', array_keys($ips)), RTSM_Visitor_Profiles::JUDGE);
@@ -908,10 +925,12 @@ class RTSM_Active_Visitors {
         return !self::is_self($ip, $self, $ua) && !self::is_trusted_proxy($ip) && self::is_public($ip);
     }
 
+    /** Whether $ip is outside the private and reserved ranges. */
     private static function is_public($ip) {
         return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
     }
 
+    /** Whether $ip belongs to a CDN or proxy the traffic logger trusts. */
     private static function is_trusted_proxy($ip) {
         return class_exists('RTSM_Traffic_Logger') && RTSM_Traffic_Logger::is_trusted_proxy($ip);
     }
@@ -931,6 +950,7 @@ class RTSM_Active_Visitors {
         return false;
     }
 
+    /** The crawler's name for a user agent, "Bot" for an unnamed one, or '' for a browser. */
     private static function bot_name($ua) {
         $ua = (string) $ua;
         if ($ua === '') {

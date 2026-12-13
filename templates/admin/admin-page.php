@@ -42,7 +42,7 @@ $show_emergency_notice = $current_load >= 10.0;
                 : '';
             ?>
             <?php if ( $trial_badge ) : ?>
-                <?php echo $trial_badge; // phpcs:ignore -- escaped inside MMI_License_UI::render_header_badge() ?>
+                <?php echo $trial_badge; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside MMI_License_UI::render_header_badge() ?>
                 <a href="<?php echo esc_url( admin_url( 'admin.php?page=mmi-rtsm&tab=settings#mmi-license-mmi-rtsm' ) ); ?>" class="button button-primary">
                     <span class="dashicons dashicons-unlock"></span> <?php esc_html_e( 'Enter license key', 'mmi-rtsm' ); ?>
                 </a>

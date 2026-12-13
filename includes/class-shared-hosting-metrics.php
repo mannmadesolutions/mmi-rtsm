@@ -18,6 +18,7 @@ class RTSM_Shared_Hosting_Metrics {
     private static $instance = null;
     private $request_count_key = 'rtsm_request_count';
     
+    /** The shared instance, created on first use. */
     public static function instance() {
         if (null === self::$instance) {
             self::$instance = new self();
@@ -25,6 +26,7 @@ class RTSM_Shared_Hosting_Metrics {
         return self::$instance;
     }
     
+    /** Hooks the per-request counter on init. */
     private function __construct() {
         // Track requests per minute
         add_action('init', [$this, 'track_request'], 1);

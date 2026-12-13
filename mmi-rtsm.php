@@ -3,7 +3,7 @@
  * Plugin Name: MMI Real-Time Server Monitor
  * Plugin URI: https://mannmade.solutions/plugins/mmi-rtsm
  * Description: Real-time server performance monitoring for WordPress. Included with all MMI Suite licenses.
- * Version: 2.11.21
+ * Version: 2.11.22
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Author: MannMade Solutions
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 // ────────────────────────────────────────────────────────────────
 // 2. Plugin Constants
 // ────────────────────────────────────────────────────────────────
-define('RTSM_VERSION', '2.11.21');
+define('RTSM_VERSION', '2.11.22');
 define('RTSM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RTSM_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -107,6 +107,10 @@ require_once RTSM_PLUGIN_DIR . 'includes/class-rtsm-admin.php';
 // 4. Initialize Plugin
 // ────────────────────────────────────────────────────────────────
 add_action('plugins_loaded', 'rtsm_init');
+/**
+ * Boots the plugin: the admin menu always, the monitoring features only
+ * when the license gate is open.
+ */
 function rtsm_init() {
     // No dependency checks: MMI_Logger/MMI_Settings come from the bundled
     // includes/mmi-shared/ copy (ADR-0006), and this plugin doesn't use
@@ -123,11 +127,9 @@ function rtsm_init() {
         add_action('admin_notices', 'rtsm_admin_notices');
     }
 
-    // License-or-trial guard (MMI_License_Gate, shared library — replaces
-    // the old bare mmi_is_licensed() gate, which had no trial support and
-    // returned here with no menu at all, leaving an unlicensed customer with
-    // no way to find an activation page). Everything past this point is the
-    // real feature set.
+    // License-or-trial guard (MMI_License_Gate, shared library). It sits
+    // below the menu registration so an unlicensed customer still has a
+    // page to activate on. Everything past this point is the real feature set.
     if ( ! class_exists( 'MMI_License_Gate' ) || ! MMI_License_Gate::is_open( 'mmi-rtsm' ) ) {
         return;
     }
@@ -144,7 +146,10 @@ function rtsm_init() {
     }
 }
 
-// Show admin notices for configuration issues and active incidents
+/**
+ * Admin notices: a missing core class, and an active incident (from the
+ * active-incident.flag file) on every admin page but the monitor's own.
+ */
 function rtsm_admin_notices() {
     // Check if monitoring is properly configured
     if (!class_exists('RTSM_Server_Monitor')) {
@@ -190,6 +195,7 @@ function rtsm_admin_notices() {
 // 5. Activation Hook
 // ────────────────────────────────────────────────────────────────
 register_activation_hook(__FILE__, 'rtsm_activate');
+/** Seeds the default display settings (admin bar, dashboard widget, 10 s refresh) on activation. */
 function rtsm_activate() {
     // Create upload directory for logs
     $upload_dir = WP_CONTENT_DIR . '/uploads';
@@ -219,6 +225,7 @@ function rtsm_activate() {
 // 6. Deactivation Hook
 // ────────────────────────────────────────────────────────────────
 register_deactivation_hook(__FILE__, 'rtsm_deactivate');
+/** Clears RTSM's scheduled cron events on deactivation. */
 function rtsm_deactivate() {
     // Clear all scheduled cron events.
     wp_clear_scheduled_hook( 'rtsm_periodic_check' );
@@ -240,28 +247,28 @@ function rtsm_deactivate() {
 if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
     // @phpstan-ignore-next-line WP_CLI is available when this code runs
     \WP_CLI::add_command('rtsm stats', function() {
-        // @phpstan-ignore-next-line
+        // @phpstan-ignore-next-line RTSM_Settings_Manager is loaded by the requires above, which PHPStan doesn't follow
         $settings = RTSM_Settings_Manager::get_instance();
         
-        // @phpstan-ignore-next-line
+        // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
         \WP_CLI::log('Real-Time Server Monitor Statistics:');
-        // @phpstan-ignore-next-line
+        // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
         \WP_CLI::log('  Admin Bar: ' . ($settings->get('rtsm_show_admin_bar', 1) ? 'Enabled' : 'Disabled'));
-        // @phpstan-ignore-next-line
+        // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
         \WP_CLI::log('  Dashboard Widget: ' . ($settings->get('rtsm_show_dashboard_widget', 1) ? 'Enabled' : 'Disabled'));
-        // @phpstan-ignore-next-line
+        // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
         \WP_CLI::log('  Refresh Interval: ' . $settings->get_refresh_interval() . ' seconds');
         
         // Show current system stats if available
         if (class_exists('RTSM_Stats_Collector')) {
             $load = sys_getloadavg();
-            // @phpstan-ignore-next-line
+            // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
             \WP_CLI::log('  Current Load: ' . round($load[0], 2));
         }
 
         if (class_exists('RTSM_Active_Visitors')) {
             $visitors = RTSM_Active_Visitors::get();
-            // @phpstan-ignore-next-line
+            // @phpstan-ignore-next-line WP_CLI exists only when WP-CLI runs this command
             \WP_CLI::log('  Visitors (last minute): ' . $visitors['count'] . ' — ' . $visitors['explain']);
         }
     });
@@ -274,6 +281,7 @@ if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
 // ────────────────────────────────────────────────────────────────
 
 add_action( 'plugins_loaded', 'rtsm_schedule_cron_health_check', 5 );
+/** Schedules the hourly cron health check if it isn't scheduled yet. */
 function rtsm_schedule_cron_health_check() {
     if ( ! wp_next_scheduled( 'rtsm_cron_health_check' ) ) {
         wp_schedule_event( time(), 'hourly', 'rtsm_cron_health_check' );
@@ -281,6 +289,10 @@ function rtsm_schedule_cron_health_check() {
 }
 
 add_action( 'rtsm_cron_health_check', 'rtsm_run_cron_health_check' );
+/**
+ * Counts WP-Cron events more than 5 minutes overdue and opens (or resolves)
+ * the "cron-backlog" owner notice when the count passes 50.
+ */
 function rtsm_run_cron_health_check() {
     $crons    = _get_cron_array();
     $now      = time();

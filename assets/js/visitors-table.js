@@ -41,6 +41,7 @@
 
     const state = { window: 3600, level: 'all', rows: [], seq: 0, timer: null };
 
+    /** HTML-escape a value: the shared MMIEscapeHtml when loaded, else a local copy. */
     function esc(str) {
         if (typeof window.MMIEscapeHtml === 'function') {
             return window.MMIEscapeHtml(str);
@@ -50,12 +51,14 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    /** "45 s ago", "12 min ago" or "1.5 h ago" for a number of seconds. */
     function ago(seconds) {
         if (seconds < 60) return `${seconds} s ago`;
         if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
         return `${(seconds / 3600).toFixed(1)} h ago`;
     }
 
+    /** Words for a time range in seconds ("the last hour"). */
     function windowLabel(seconds) {
         return { 900: 'the last 15 minutes', 3600: 'the last hour', 21600: 'the last 6 hours', 86400: 'the last 24 hours' }[seconds] || 'this range';
     }
@@ -84,6 +87,7 @@
             });
     }
 
+    /** Fill the pill counts, the note under the table and the rows from a reply. */
     function render(data) {
         state.rows = data.rows || [];
         const counts = data.counts || {};
@@ -108,6 +112,7 @@
         updateButtons();
     }
 
+    /** One table row for a visitor; the Network cell only when Google Services supplies networks. */
     function rowHtml(r, networks) {
         const label = r.level
             ? `<span class="mmi-badge ${LEVEL_BADGE[r.level] || 'info'}">${esc(r.label)}</span>`
@@ -147,6 +152,7 @@
         return { ips: state.rows.filter((r) => r.level === 'bad').map((r) => r.ip), which: 'likely bad' };
     }
 
+    /** Enable the copy buttons and set their titles for the current targets(). */
     function updateButtons() {
         const t = targets();
         const n = t.ips.length;
@@ -159,6 +165,7 @@
         if (suffix) $(SEL.copyRule).append(`<span class="rtsm-copy-count">${esc(suffix)}</span>`);
     }
 
+    /** Copy text to the clipboard, falling back to execCommand outside a secure context, then show message. */
     function copy(text, message) {
         const done = () => showNotice(message, 'success');
         if (navigator.clipboard && window.isSecureContext) {
@@ -168,6 +175,7 @@
         }
     }
 
+    /** Copy through a hidden textarea; if the browser blocks it, show the text to copy by hand. */
     function fallbackCopy(text, done) {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -182,12 +190,14 @@
         if (ok) done(); else showNotice('Copying was blocked by the browser. Select the text and copy it yourself:\n' + text, 'warning');
     }
 
+    /** Show a success, warning or error card above the table. */
     function showNotice(message, type) {
         $(SEL.notice).html(`<div class="mmi-info-card ${type === 'error' ? 'error' : (type === 'warning' ? 'warning' : 'success')} rtsm-visitors-notice"><p>${esc(message).replace(/\n/g, '<br>')}</p></div>`);
     }
 
     /* ── Events ──────────────────────────────────────────────────────── */
 
+    /** Bind the range and label pills, the tick boxes, the copy buttons and the tab-loaded event. */
     function bind() {
         $(document)
             .on('click', SEL.windowPills, function () {
@@ -221,6 +231,7 @@
             });
     }
 
+    /** Load now and refresh every minute while the tab is visible and nothing is ticked. */
     function start() {
         if (!$(SEL.section).length) return;
         load();

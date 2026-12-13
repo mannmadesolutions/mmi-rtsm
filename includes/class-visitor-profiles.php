@@ -80,6 +80,7 @@ class RTSM_Visitor_Profiles {
     const ROWS_MAX = 1000;                      // rows sent to the table
     const LEVELS   = ['all', 'bad', 'watch', 'verified', 'none'];
 
+    /** Hooks the Visitors table AJAX action and the background network lookup. */
     public static function boot() {
         add_action('wp_ajax_rtsm_get_visitors', [__CLASS__, 'ajax_table']);
         add_action('rtsm_visitor_networks', [__CLASS__, 'lookup_networks']);
@@ -153,6 +154,7 @@ class RTSM_Visitor_Profiles {
 
     /* ── Networks (from MMI Google Services, when installed) ────────── */
 
+    /** Whether MMI Google Services' network lookup is installed. */
     private static function gs_available() {
         return class_exists('MMI_GS_Bot_Networks') && method_exists('MMI_GS_Bot_Networks', 'cached');
     }
@@ -191,6 +193,7 @@ class RTSM_Visitor_Profiles {
 
     /* ── Storage ────────────────────────────────────────────────────── */
 
+    /** The activity table's name, with the site's prefix. */
     public static function table() {
         global $wpdb;
         return $wpdb->prefix . 'rtsm_visitor_activity';
@@ -239,7 +242,7 @@ class RTSM_Visitor_Profiles {
                 $values[] = '(%s,%d,%d,%d,%d,%d,%d,%d,%d,%s,%s)';
                 array_push($args, $r[0], $r[1], $r[2], $r[3], $r[4], min(65535, $r[5]), min(65535, $r[6]), $r[7], $r[8], substr($r[9], 0, 255), substr($r[10], 0, 191));
             }
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name is the prefixed constant from table(); values go through prepare(); RTSM's own table has no WP API
             $wpdb->query($wpdb->prepare(
                 "INSERT INTO {$table} (ip,bucket,req,pages,errors,probes,logins,first_ts,last_ts,ua,probe_path) VALUES "
                 . implode(',', $values)
@@ -262,10 +265,11 @@ class RTSM_Visitor_Profiles {
         self::prune();
     }
 
+    /** Deletes activity buckets older than KEEP. */
     private static function prune() {
         global $wpdb;
         $table = self::table();
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name is the prefixed constant from table(); values go through prepare(); RTSM's own table has no WP API
         $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE bucket < %d", (int) floor((time() - self::KEEP) / self::BUCKET)));
     }
 
@@ -364,6 +368,10 @@ class RTSM_Visitor_Profiles {
         return [0, null];
     }
 
+    /**
+     * $len bytes of $path from offset $off: read by PHP, or through tail/head
+     * when open_basedir hides the file. Null when neither can read it.
+     */
     private static function read_range($path, $off, $len) {
         $fh = @fopen($path, 'rb');
         if ($fh) {
@@ -479,9 +487,9 @@ class RTSM_Visitor_Profiles {
                 return [];
             }
             $where .= ' AND ip IN (' . implode(',', array_fill(0, count($ips), '%s')) . ')';
-            $where = $wpdb->prepare($where, array_values($ips)); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders
+            $where = $wpdb->prepare($where, array_values($ips)); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders -- one %s per address, built with array_fill to match count($ips)
         }
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name is the prefixed constant from table(); values go through prepare(); RTSM's own table has no WP API
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT ip, SUM(req) req, SUM(pages) pages, SUM(errors) errors, SUM(probes) probes, SUM(logins) logins,
                     MIN(first_ts) first_ts, MAX(last_ts) last_ts,
@@ -598,6 +606,7 @@ class RTSM_Visitor_Profiles {
 
     /* ── Crawler checks (forward-confirmed reverse DNS) ─────────────── */
 
+    /** Stored crawler checks: address => [result, host, checked time]. */
     private static function checks() {
         $c = get_option(self::CHECKS, []);
         return is_array($c) ? $c : [];
@@ -620,7 +629,7 @@ class RTSM_Visitor_Profiles {
         if (count($claims) < self::VERIFY_MAX) {
             global $wpdb;
             $table = self::table();
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name is the prefixed constant from table(); values go through prepare(); RTSM's own table has no WP API
             $earlier = $wpdb->get_results($wpdb->prepare(
                 "SELECT ip, MAX(ua) ua FROM {$table} WHERE bucket >= %d AND (ua LIKE %s OR ua LIKE %s OR ua LIKE %s OR ua LIKE %s) GROUP BY ip LIMIT 1000",
                 (int) floor((time() - self::JUDGE) / self::BUCKET), '%bot%', '%spider%', '%google%', '%yandex%'
@@ -690,6 +699,7 @@ class RTSM_Visitor_Profiles {
         return [-1, $host];
     }
 
+    /** $s shortened to about $len bytes, with an ellipsis marking the cut. */
     private static function short($s, $len = 60) {
         $s = (string) $s;
         return strlen($s) > $len ? substr($s, 0, $len - 1) . '…' : $s;

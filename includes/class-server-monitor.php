@@ -14,6 +14,7 @@ class RTSM_Server_Monitor {
     private $traffic_logger;
     private $settings;
     
+    /** Sets up the stats collector, license, settings and traffic logger, and hooks the admin bar, dashboard widget and AJAX actions. */
     public function __construct() {
         $this->collector = new RTSM_Stats_Collector();
         $this->license_manager = RTSM_License_Manager::get_instance();
@@ -43,6 +44,7 @@ class RTSM_Server_Monitor {
         add_action('wp_ajax_rtsm_clear_log', [$this, 'ajax_clear_log']);
     }
     
+    /** Registers the display settings with the Settings API. */
     public function register_settings() {
         register_setting('rtsm_settings', 'rtsm_refresh_interval');
         register_setting('rtsm_settings', 'rtsm_show_admin_bar');
@@ -270,13 +272,12 @@ class RTSM_Server_Monitor {
         ] );
     }
 
+    /** Hooked to admin_menu but adds nothing: RTSM_Admin registers RTSM's pages. */
     public function add_settings_page() {
         // Settings pages live in the centralized MannMade menu.
-        
-        // Keep this method for backwards compatibility but don't add menu items
-        // Admin interface is now handled by RTSM_Admin class
     }
     
+    /** Adds the load / CPU / memory / visitors node to the admin bar, coloured by load. */
     public function add_admin_bar_menu($wp_admin_bar) {
         if (!rtsm_user_can() || !$this->settings->get('rtsm_show_admin_bar', 1)) {
             return;
@@ -320,6 +321,7 @@ class RTSM_Server_Monitor {
         ]);
     }
     
+    /** Enqueues the admin bar popup assets on admin pages, and the widget's assets on the Dashboard. */
     public function enqueue_admin_bar_assets($hook) {
         if (!rtsm_user_can()) {
             return;
@@ -374,6 +376,7 @@ class RTSM_Server_Monitor {
         }
     }
     
+    /** Prints the admin bar popup's markup in the admin head. */
     public function add_admin_bar_popup() {
         if (!is_admin_bar_showing() || !rtsm_user_can() || !$this->settings->get('rtsm_show_admin_bar', 1)) {
             return;
@@ -382,6 +385,7 @@ class RTSM_Server_Monitor {
         require_once RTSM_PLUGIN_DIR . 'templates/admin-bar-popup.php';
     }
     
+    /** Registers the Server Monitor dashboard widget when it's switched on. */
     public function add_dashboard_widget() {
         if (!rtsm_user_can() || !$this->settings->get('rtsm_show_dashboard_widget', 1)) {
             return;
@@ -394,10 +398,12 @@ class RTSM_Server_Monitor {
         );
     }
     
+    /** Prints the dashboard widget's template. */
     public function render_dashboard_widget() {
         require_once RTSM_PLUGIN_DIR . 'templates/dashboard-widget.php';
     }
     
+    /** AJAX: the current stats snapshot for the admin bar, widget and dashboard. */
     public function ajax_get_stats() {
         if ( ! wp_verify_nonce( $_POST['nonce'] ?? '', 'rtsm_nonce' ) ) {
             wp_send_json_error( array(
@@ -605,6 +611,7 @@ class RTSM_Server_Monitor {
         return $result;
     }
 
+    /** AJAX: up to 20 processes for the chosen filter (licensed sites only). */
     public function ajax_get_processes() {
         if ( ! wp_verify_nonce( $_POST['nonce'] ?? '', 'rtsm_nonce' ) ) {
             wp_send_json_error( array(
@@ -630,6 +637,7 @@ class RTSM_Server_Monitor {
         wp_send_json_success(['processes' => $processes]);
     }
     
+    /** AJAX: sends SIGTERM (or SIGKILL when forced) to a process and audits the attempt (licensed sites only). */
     public function ajax_kill_process() {
         if ( ! wp_verify_nonce( $_POST['nonce'] ?? '', 'rtsm_nonce' ) ) {
             rtsm_audit( 'process.kill', [ 'outcome' => 'denied', 'details' => [ 'reason' => 'nonce' ] ] );
