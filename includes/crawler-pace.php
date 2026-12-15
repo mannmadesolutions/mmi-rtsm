@@ -191,14 +191,14 @@ if ( ! class_exists( 'RTSM_Crawler_Pace' ) ) {
 			$dir  = dirname( $file );
 			if ( ! is_dir( $dir ) ) {
 				if ( ! @mkdir( $dir, 0755, true ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- runs before WP_Filesystem exists; fail open
-					return 0;
+					return $fallback;
 				}
 				@file_put_contents( $dir . '/index.php', "<?php // Silence is golden.\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 				@file_put_contents( $dir . '/.htaccess', "Require all denied\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 			}
 			$fh = @fopen( $file, 'c+' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			if ( ! $fh ) {
-				return 0;
+				return $fallback;
 			}
 			$out = $fallback;
 			if ( flock( $fh, LOCK_EX ) ) {
@@ -301,7 +301,10 @@ if ( ! class_exists( 'RTSM_Crawler_Pace' ) ) {
 				return false;
 			}
 			$folder = basename( dirname( __DIR__ ) );
-			$code   = "<?php\n"
+			if ( ! preg_match( '/^[\w.-]+$/', $folder ) ) {
+				return false; // the name goes into PHP code; the plugin file runs the gate instead
+			}
+			$code  = "<?php\n"
 				. "/**\n"
 				. " * MMI Real-Time Server Monitor: crawler pace. Runs the pace check before plugins load, so a\n"
 				. " * crawler past its pace is answered before the site is built. Put here by mmi-rtsm and\n"
