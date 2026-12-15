@@ -557,6 +557,12 @@ class RTSM_Visitor_Profiles {
         } elseif (($name = self::crawler_name($ua)) !== '') {
             /* translators: %s: crawler name */
             $watch[] = sprintf(__('Crawler that names itself: %s', 'mmi-rtsm'), $name);
+            $slowed = self::slowed_crawlers();
+            $key    = strtolower(RTSM_Crawler_Pace::crawler($ua));
+            if ($key !== '' && isset($slowed['rows'][$key])) {
+                /* translators: 1: pages a minute, 2: requests refused */
+                $notes[] = sprintf(__('Held to %1$d pages a minute: %2$s requests told to wait today', 'mmi-rtsm'), $slowed['pace'], number_format_i18n((int) $slowed['rows'][$key]['refused']));
+            }
         }
 
         $minutes = max(1, ($row['last_ts'] - $row['first_ts']) / 60);
@@ -583,6 +589,15 @@ class RTSM_Visitor_Profiles {
             return ['level' => 'watch', 'label' => $label, 'reasons' => array_merge($watch, $notes)];
         }
         return ['level' => '', 'label' => '', 'reasons' => $notes];
+    }
+
+    /** The live crawler pace and the crawlers it slowed today, read once per request. */
+    private static function slowed_crawlers() {
+        static $slowed = null;
+        if ($slowed === null) {
+            $slowed = ['pace' => RTSM_Crawler_Pace::live_pace(), 'rows' => RTSM_Crawler_Pace::slowed_today()];
+        }
+        return $slowed;
     }
 
     /** Search engine a user agent claims to be, or ''. */

@@ -35,6 +35,12 @@
             "since": "2.11.2"
         },
         {
+            "id": "crawler-pace",
+            "text": "Holds each crawler to a set number of pages a minute, so a bot that names itself can't slow the site for shoppers; Google, Bing and the other search engines are never held back",
+            "anchor": "class:RTSM_Crawler_Pace",
+            "since": "2.12.0"
+        },
+        {
             "id": "any-host",
             "text": "Works on dedicated, VPS and shared hosting (shows what each host exposes)",
             "anchor": "class:RTSM_Platform_Detector",

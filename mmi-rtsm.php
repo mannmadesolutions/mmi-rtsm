@@ -3,7 +3,7 @@
  * Plugin Name: MMI Real-Time Server Monitor
  * Plugin URI: https://mannmade.solutions/plugins/mmi-rtsm
  * Description: Real-time server performance monitoring for WordPress. Included with all MMI Suite licenses.
- * Version: 2.11.22
+ * Version: 2.12.0
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Author: MannMade Solutions
@@ -23,9 +23,15 @@ if (!defined('ABSPATH')) {
 // ────────────────────────────────────────────────────────────────
 // 2. Plugin Constants
 // ────────────────────────────────────────────────────────────────
-define('RTSM_VERSION', '2.11.22');
+define('RTSM_VERSION', '2.12.0');
 define('RTSM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RTSM_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+// Crawler pace: answers a crawler past its pages-a-minute pace before anything
+// else loads. Normally the mu-plugins stub has already run it; this call is the
+// fallback for hosts where the stub couldn't be written (a second call does nothing).
+require_once RTSM_PLUGIN_DIR . 'includes/crawler-pace.php';
+RTSM_Crawler_Pace::run();
 
 /**
  * The one capability that gates every RTSM admin screen and AJAX action.
@@ -130,7 +136,18 @@ function rtsm_init() {
     // License-or-trial guard (MMI_License_Gate, shared library). It sits
     // below the menu registration so an unlicensed customer still has a
     // page to activate on. Everything past this point is the real feature set.
-    if ( ! class_exists( 'MMI_License_Gate' ) || ! MMI_License_Gate::is_open( 'mmi-rtsm' ) ) {
+    $rtsm_gate_open = class_exists( 'MMI_License_Gate' ) && MMI_License_Gate::is_open( 'mmi-rtsm' );
+
+    // The crawler pace follows the gate. Kept in step from admin and cron
+    // requests only, so visitors' pages never touch its file.
+    if ( is_admin() || wp_doing_cron() ) {
+        RTSM_Crawler_Pace::sync( $rtsm_gate_open );
+        if ( $rtsm_gate_open && is_admin() ) {
+            RTSM_Crawler_Pace::install_stub();
+        }
+    }
+
+    if ( ! $rtsm_gate_open ) {
         return;
     }
 
@@ -227,6 +244,7 @@ function rtsm_activate() {
 register_deactivation_hook(__FILE__, 'rtsm_deactivate');
 /** Clears RTSM's scheduled cron events on deactivation. */
 function rtsm_deactivate() {
+    RTSM_Crawler_Pace::remove_stub();
     // Clear all scheduled cron events.
     wp_clear_scheduled_hook( 'rtsm_periodic_check' );
     wp_clear_scheduled_hook( 'rtsm_cron_health_check' );

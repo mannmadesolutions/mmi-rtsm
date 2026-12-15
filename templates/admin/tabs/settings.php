@@ -24,6 +24,7 @@ if (isset($_POST['rtsm_save_settings']) && check_admin_referer('rtsm_settings'))
         'rtsm_refresh_interval'      => (int) $settings_manager->get_refresh_interval(),
         'rtsm_auto_maintenance'      => (int) $settings_manager->get('rtsm_auto_maintenance', 0),
         'rtsm_access_log_path'       => (string) $settings_manager->get('rtsm_access_log_path', ''),
+        'rtsm_crawler_pace'          => RTSM_Crawler_Pace::pace(),
     ];
 
     // Access log for the Visitors count: empty = find it automatically.
@@ -52,12 +53,17 @@ if (isset($_POST['rtsm_save_settings']) && check_admin_referer('rtsm_settings'))
         $settings_manager->set('rtsm_auto_maintenance', (int) $_POST['rtsm_auto_maintenance'] === 1 ? 1 : 0);
     }
 
+    if (isset($_POST['rtsm_crawler_pace'])) {
+        RTSM_Crawler_Pace::save(absint($_POST['rtsm_crawler_pace']));
+    }
+
     $rtsm_after = [
         'rtsm_show_admin_bar'        => (int) $settings_manager->get('rtsm_show_admin_bar', 1),
         'rtsm_show_dashboard_widget' => (int) $settings_manager->get('rtsm_show_dashboard_widget', 1),
         'rtsm_refresh_interval'      => (int) $settings_manager->get_refresh_interval(),
         'rtsm_auto_maintenance'      => (int) $settings_manager->get('rtsm_auto_maintenance', 0),
         'rtsm_access_log_path'       => (string) $settings_manager->get('rtsm_access_log_path', ''),
+        'rtsm_crawler_pace'          => RTSM_Crawler_Pace::pace(),
     ];
     // Key names only — none of these are secret, but the audit log policy is names, not values.
     rtsm_audit('settings.update', [
@@ -82,6 +88,9 @@ $auto_maintenance = $settings_manager->get('rtsm_auto_maintenance', 0);
 $access_log_path = (string) $settings_manager->get('rtsm_access_log_path', '');
 $access_log_locked = defined('RTSM_ACCESS_LOG');
 $visitor_source = RTSM_Active_Visitors::describe();
+$crawler_pace = RTSM_Crawler_Pace::pace();
+$crawler_pace_early = RTSM_Crawler_Pace::stub_installed();
+$crawlers_slowed = RTSM_Crawler_Pace::slowed_today();
 
 // Get platform info
 $platform_info = class_exists('RTSM_Platform_Detector')
@@ -180,6 +189,44 @@ if ( class_exists( 'MMI_License_UI' ) ) {
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="mmi-process-section" id="rtsm-crawler-pace">
+        <?php echo RTSM_UI_Helpers::section_header('performance', 'Crawler Pace', 'How many pages a minute each crawler may fetch.', '', $rtsm_save_btn); ?>
+        <div class="mmi-section-content">
+            <p>A crawler that names itself (GPTBot, Bytespider, ShapBot…) may fetch this many pages a minute, counted across all its addresses. Past that it is told to slow down (<code>429 Too Many Requests</code> with the seconds to wait) before the page is built. Google, Bing, Apple, Yandex, Baidu and DuckDuckGo are never slowed, and visitors' browsers are never counted.</p>
+
+            <div class="mmi-label-grid mmi-label-grid--start">
+                <div class="mmi-label-grid-row">
+                    <label for="rtsm_crawler_pace"><strong>Pages a minute for each crawler</strong></label>
+                    <div>
+                        <input type="number" class="small-text" name="rtsm_crawler_pace" id="rtsm_crawler_pace" min="0" max="<?php echo (int) RTSM_Crawler_Pace::MAX_PACE; ?>" step="1" value="<?php echo (int) $crawler_pace; ?>" />
+                        <span class="mmi-hint-text">0 turns it off. <?php echo (int) RTSM_Crawler_Pace::DEFAULT_PACE; ?> (one page every 2 seconds) is plenty for an honest crawler.
+                            <?php echo $crawler_pace_early
+                                ? 'Checked before plugins load, so a slowed request costs almost nothing.'
+                                : 'Checked when this plugin loads: the small file it puts in <code>wp-content/mu-plugins</code>, which checks before any plugin loads, could not be written.'; ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ($crawlers_slowed) : ?>
+                <table class="widefat striped mmi-table">
+                    <thead><tr><th>Crawler slowed today (UTC)</th><th>Requests told to wait</th><th>Minutes over the pace</th><th>Last</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($crawlers_slowed as $rtsm_name => $rtsm_row) : ?>
+                        <tr>
+                            <td><?php echo esc_html($rtsm_name); ?></td>
+                            <td><?php echo esc_html(number_format_i18n((int) $rtsm_row['refused'])); ?></td>
+                            <td><?php echo esc_html(number_format_i18n((int) $rtsm_row['minutes'])); ?></td>
+                            <td><?php echo esc_html(sprintf('%s ago', human_time_diff((int) $rtsm_row['last']))); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php else : ?>
+                <p class="mmi-text-muted">No crawler has gone past the pace today.</p>
+            <?php endif; ?>
         </div>
     </div>
 </form>

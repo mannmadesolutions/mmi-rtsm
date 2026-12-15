@@ -96,6 +96,7 @@ if ( $table_exists ) {
         'rtsm_show_dashboard_widget',
         'rtsm_auto_maintenance',
         'rtsm_access_log_path',
+        'rtsm_crawler_pace',
     ];
 
     foreach ( $rtsm_setting_keys as $key ) {
@@ -136,3 +137,15 @@ foreach ( $log_dirs as $dir ) {
         }
     }
 }
+
+/* ── Crawler pace: the mu-plugins stub and the gate's state file ─────────── */
+
+require_once __DIR__ . '/includes/crawler-pace.php';
+RTSM_Crawler_Pace::remove_stub();
+$rtsm_pace_dir = dirname( RTSM_Crawler_Pace::state_file() );
+foreach ( [ 'crawler-pace.json', 'index.php', '.htaccess' ] as $rtsm_pace_file ) {
+    if ( is_file( $rtsm_pace_dir . '/' . $rtsm_pace_file ) ) {
+        wp_delete_file( $rtsm_pace_dir . '/' . $rtsm_pace_file );
+    }
+}
+@rmdir( $rtsm_pace_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- our own folder, removed only when empty
