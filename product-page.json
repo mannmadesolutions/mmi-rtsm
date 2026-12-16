@@ -3,9 +3,9 @@
     "name": "MMI Real-Time Server Monitor",
     "title": "Real-Time Server Monitor - Live Server Health for WordPress",
     "seo": {
-        "title": "Real-Time Server Monitor: Flags Likely Bad Visitors",
-        "description": "Real-Time Server Monitor shows load, CPU, memory and visitors, flags likely bad visitors, and gives you a Cloudflare rule to block them.",
-        "keyword": "real-time server monitor"
+        "title": "WordPress Server Monitor: Live Load, CPU and Visitors",
+        "description": "A WordPress server monitor showing live load, CPU, memory and visitors. It flags likely bad bots and gives you the rule to block them.",
+        "keyword": "WordPress server monitor"
     },
     "excerpt": "Live server health for WordPress: load, CPU, memory and visitors at a glance, with likely bad visitors flagged.",
     "intro": "MMI Real-Time Server Monitor shows what your server is doing right now from inside WordPress: load, CPU, memory, PHP workers and visitors in the last minute. It also points out visitors who look like trouble, so you can see a problem building before your store slows down.",
