@@ -22,7 +22,7 @@ logs/
 node_modules/
 
 # Composer
-vendor/
+/vendor/
 
 # Environment files
 .env
