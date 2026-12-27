@@ -321,7 +321,7 @@ class RTSM_Server_Monitor {
         ]);
     }
     
-    /** The Style Manager's shipped values, for styles on screens without the suite's stylesheet; none on the front end. */
+    /** The Style Manager's shipped values, for styles on screens without the suite's stylesheet; none on the front end, where the shared library never registers the handle (it registers it on admin_enqueue_scripts only). */
     private static function token_styles(): array {
         return wp_style_is( 'mmi-ui-tokens', 'registered' ) ? [ 'mmi-ui-tokens' ] : [];
     }
