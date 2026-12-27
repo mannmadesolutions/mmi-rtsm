@@ -244,7 +244,7 @@ class RTSM_Server_Monitor {
         }
 
         wp_enqueue_style( 'rtsm-admin-bar', RTSM_PLUGIN_URL . 'assets/css/admin-bar.css', [], RTSM_VERSION );
-        wp_enqueue_style( 'rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/css/admin-bar-popup.css', [], RTSM_VERSION );
+        wp_enqueue_style( 'rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/css/admin-bar-popup.css', self::token_styles(), RTSM_VERSION );
         wp_enqueue_script( 'rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/js/admin-bar-popup.js', [ 'jquery', 'mmi-nonce-refresh' ], RTSM_VERSION, true );
 
         wp_localize_script( 'rtsm-admin-bar-popup', 'rtsmConfig', [
@@ -321,6 +321,11 @@ class RTSM_Server_Monitor {
         ]);
     }
     
+    /** The Style Manager's shipped values, for styles on screens without the suite's stylesheet; none on the front end. */
+    private static function token_styles(): array {
+        return wp_style_is( 'mmi-ui-tokens', 'registered' ) ? [ 'mmi-ui-tokens' ] : [];
+    }
+
     /** Enqueues the admin bar popup assets on admin pages, and the widget's assets on the Dashboard. */
     public function enqueue_admin_bar_assets($hook) {
         if (!rtsm_user_can()) {
@@ -330,7 +335,7 @@ class RTSM_Server_Monitor {
         // Enqueue admin bar popup assets globally in admin
         if ($this->settings->get('rtsm_show_admin_bar', 1)) {
             wp_enqueue_style('rtsm-admin-bar', RTSM_PLUGIN_URL . 'assets/css/admin-bar.css', [], RTSM_VERSION);
-            wp_enqueue_style('rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/css/admin-bar-popup.css', [], RTSM_VERSION);
+            wp_enqueue_style('rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/css/admin-bar-popup.css', self::token_styles(), RTSM_VERSION);
             wp_enqueue_script('rtsm-admin-bar-popup', RTSM_PLUGIN_URL . 'assets/js/admin-bar-popup.js', ['jquery', 'mmi-nonce-refresh'], RTSM_VERSION, true);
             
             // Localize script for admin bar popup
@@ -361,7 +366,7 @@ class RTSM_Server_Monitor {
         
         // Enqueue dashboard widget assets on dashboard page
         if ($hook === 'index.php' && $this->settings->get('rtsm_show_dashboard_widget', 1)) {
-            wp_enqueue_style('rtsm-dashboard-widget', RTSM_PLUGIN_URL . 'assets/css/dashboard-widget.css', [], RTSM_VERSION);
+            wp_enqueue_style('rtsm-dashboard-widget', RTSM_PLUGIN_URL . 'assets/css/dashboard-widget.css', self::token_styles(), RTSM_VERSION);
             wp_enqueue_script('rtsm-dashboard-widget', RTSM_PLUGIN_URL . 'assets/js/dashboard-widget.js', ['jquery', 'mmi-nonce-refresh'], RTSM_VERSION, true);
             
             // Localize script for dashboard widget

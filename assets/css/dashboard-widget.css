@@ -90,7 +90,7 @@
 .rtsm-process-table th {
     text-align: left;
     padding: 6px 8px;
-    background: #f0f0f1;
+    background: var(--mmi-table-head-bg, #f6f7f7);
     font-weight: 600;
     font-size: 11px;
     position: sticky;
@@ -101,7 +101,7 @@
 
 .rtsm-process-table td {
     padding: 6px 8px;
-    border-bottom: 1px solid #f0f0f1;
+    border-bottom: 1px solid var(--mmi-table-border-color, #f0f0f0);
     word-wrap: break-word;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -130,7 +130,7 @@
 }
 
 .rtsm-process-table tr:hover {
-    background: #f8f9fa;
+    background: var(--mmi-table-row-hover-bg, #f6f9f2);
 }
 
 /* Widget Grid */
@@ -244,13 +244,13 @@
 .rtsm-table th {
     text-align: left;
     padding: 6px 8px;
-    background: #f0f0f1;
+    background: var(--mmi-table-head-bg, #f6f7f7);
     font-weight: 600;
 }
 
 .rtsm-table td {
     padding: 6px 8px;
-    border-bottom: 1px solid #f0f0f1;
+    border-bottom: 1px solid var(--mmi-table-border-color, #f0f0f0);
 }
 
 .rtsm-table td:last-child {

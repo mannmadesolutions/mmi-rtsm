@@ -186,7 +186,7 @@
 .rtsm-table th {
     text-align: left;
     padding: 5px;
-    background: #f0f0f1;
+    background: var(--mmi-table-head-bg, #f6f7f7);
     font-weight: 600;
     position: sticky;
     top: 0;
@@ -195,7 +195,7 @@
 
 .rtsm-table td {
     padding: 5px;
-    border-bottom: 1px solid #f0f0f1;
+    border-bottom: 1px solid var(--mmi-table-border-color, #f0f0f0);
     word-wrap: break-word;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .rtsm-table tr:hover {
-    background: #f8f9fa;
+    background: var(--mmi-table-row-hover-bg, #f6f9f2);
 }
 
 /* Kill Button */
